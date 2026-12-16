@@ -69,7 +69,6 @@ export function HomePage() {
       return true;
     });
 
-    // Поднятые в топ заявки отображаются первыми
     return [...list].sort((a, b) => {
       const aTop = a.promotionOptions?.selected?.includes('top') ? 1 : 0;
       const bTop = b.promotionOptions?.selected?.includes('top') ? 1 : 0;
