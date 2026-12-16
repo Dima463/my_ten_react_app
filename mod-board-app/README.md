@@ -1,16 +1,60 @@
-# React + Vite
+# ModBoard — Доска заказов и краудфандинга игровых модов (Вариант 3)
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+Одностраничное веб-приложение (SPA) на React для публикации заявок на разработку игровых модификаций и сбора средств на их реализацию. Пользователи могут искать проекты с помощью живого поиска с задержкой, фильтровать заявки по игре, статусу сбора и бюджету, добавлять понравившиеся моды в отслеживаемое (избранное), а также создавать, редактировать, удалять собственные заявки и рассчитывать стоимость их продвижения с пакетной скидкой.
 
-Currently, two official plugins are available:
+## Технологический стек
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- **React 19** (`react`, `react-dom`) — компонентная архитектура, хуки `useState`, `useEffect`, `useMemo`, `useCallback`, `createContext`, `useContext`.
+- **Vite** (`vite`, `@vitejs/plugin-react`) — сборка проекта и dev-сервер.
+- **JavaScript (ES2023+)** — чистый JS без TypeScript.
+- **React Router** (`react-router-dom`) — клиентская маршрутизация (`BrowserRouter`, `Routes`, `Route`, `NavLink`, `Link`, `Outlet`, `useParams`, `useNavigate`, `useLocation`, `useSearchParams`).
+- **CSS Modules & CSS Grid / Flexbox** — семантическая вёрстка, `grid-template-areas`, CSS-переменные (`:root`), адаптивность под `1280px`, `768px` и `375px`, SVG-заглушки.
+- **oxlint** — статический анализ кода (`npm run lint`).
+- **Async Mock-API & localStorage** — имитация сетевых запросов с поддержкой `AbortController` / `AbortSignal` и сохранением состояния в браузере.
 
-## React Compiler
+## Реализованный функционал и карта маршрутов
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- `/` (`HomePage`) — общая лента сборов на моды с живым поиском (`useDebounce` 300 мс + `AbortController`), комбинированной фильтрацией по игре, статусу и диапазону бюджета (с валидацией `min <= max`), а также мемоизированным подсчётом общего бюджета выборки (`useMemo`).
+- `/ad/:id` (`DetailsPage`) — детальная карточка заявки на мод (`useParams`, возврат через `useNavigate` с учётом `useLocation`), добавление в избранное, а для собственных заявок — смена статуса («Сбор открыт» / «В разработке» / «Архив»), переход к редактированию и удаление.
+- `/create` (`CreateAdPage`) — управляемая форма создания и редактирования заявки (`noValidate`, проверка по `touched/onBlur` и `onSubmit`, мягкий лимит описания 300 символов со счётчиком, атрибуты доступности `aria-invalid`, `aria-describedby`, `role="alert"`) и интерактивный калькулятор продвижения (пакетная скидка 15% при выборе 2 и более опций).
+- `/favorites` (`FavoritesPage`) — страница с вкладками «Отслеживаемое (Избранное)» и «Мои заявки на моды».
+- `*` (`NotFoundPage`) — страница ошибки `404` при переходе по несуществующему маршруту.
 
-## Expanding the Oxlint configuration
+## Структура проекта (`src/`)
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+- `src/api/client.js` — асинхронный Mock-API с поддержкой `AbortSignal` для защиты от состояния гонки (race condition) и стартовый набор заявок.
+- `src/components/` — переиспользуемые UI-компоненты (`Layout`, `AdCard`, `FilterBar`, `PromotionCalculator`, `StatusView`) с изолированными стилями `*.module.css`.
+- `src/context/AdsContext.jsx` — глобальное состояние (`Context API`), CRUD-операции над заявками, управление избранным и синхронизация с `localStorage` (с ленивой инициализацией и защитой `try/catch`).
+- `src/hooks/useDebounce.js` — кастомный хук задержки ввода (300 мс).
+- `src/pages/` — страницы приложения (`HomePage`, `DetailsPage`, `CreateAdPage`, `FavoritesPage`, `NotFoundPage`).
+- `src/utils/` — чистые функции валидации форм и фильтров (`validators.js`), расчёта стоимости продвижения (`calculations.js`) и форматирования через `toLocaleString('ru-RU')` (`formatters.js`).
+- `src/styles/variables.css` — глобальные CSS-токены (`:root`) и базовый сброс стилей.
+
+## Инструкция по запуску
+
+1. Клонируйте репозиторий и перейдите в директорию проекта:
+   ```bash
+   git clone <URL_вашего_репозитория>
+   cd mod-board-app
+   ```
+2. Установите зависимости:
+   ```bash
+   npm install
+   ```
+3. При необходимости скопируйте шаблон переменных окружения:
+   ```bash
+   cp .env.example .env
+   ```
+4. Запустите сервер для разработки:
+   ```bash
+   npm run dev
+   ```
+5. Проверьте проект линтером и соберите production-бандл:
+   ```bash
+   npm run lint
+   npm run build
+   ```
+
+## Источник данных и сброс состояния
+
+В качестве источника данных используется встроенный асинхронный Mock-API (`src/api/client.js`) с имитацией сетевой задержки и поддержкой отмены запросов через `AbortController`. Все созданные пользователем заявки, изменения статусов и список избранного сохраняются в `localStorage`. Для возврата к исходным демонстрационным данным предусмотрена кнопка **«Сбросить демо-данные»** в подвале сайта (`<footer>`).
