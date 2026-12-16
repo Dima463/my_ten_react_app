@@ -1,8 +1,8 @@
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { useAdsContext } from '../../context/AdsContext';
 import styles from './Layout.module.css';
 
-export function Layout({ sidebarContent = null }) {
+export function Layout({ sidebarContent = null, children }) {
   const { favoriteIds, ads, resetDemoData } = useAdsContext();
   const ownCount = ads.filter((ad) => ad.isOwn).length;
 
@@ -37,7 +37,7 @@ export function Layout({ sidebarContent = null }) {
       )}
 
       <main className={styles.main}>
-        <Outlet />
+        {children}
       </main>
 
       <footer className={styles.footer}>
